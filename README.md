@@ -21,22 +21,24 @@
 
 ## See HabitHub in action
 
-https://github.com/user-attachments/assets/595c280e-6d7e-4cc4-9d78-f82997df371f
+https://github.com/user-attachments/assets/3d48a365-8fc3-47b5-976e-bb6323f382eb
 
-[Download the full tour (MP4, 1:39)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-Inter.mp4) · [Mobile preview](.github/assets/mobile.png)
+[Download the English tour (MP4, 1:49)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-EN.mp4) · [Mobile preview](.github/assets/mobile.png)
 
-| Time | Screen | What to try |
+| Time | Screen | What happens |
 | --- | --- | --- |
-| 0:00 | **Today** | Filter by time of day, check off a workout or log your water intake. |
-| 0:23 | **Progress** | Compare the last 14 or 28 days, review weekly goals and see which badges you earned. |
-| 0:33 | **History** | Open a day to read your notes or explore a category’s annual heatmap. |
-| 0:46 | **Organize** | Switch themes, adjust motion, reorder habits, schedule a break and manage backups. |
-| 1:19 | **New habit** | Set up a guitar practice routine with its own icon and time of day. |
+| 0:00 | **Today** | Filter the morning routine, switch chart types, complete a workout and log water intake. |
+| 0:24 | **Progress** | Check weekly goals, compare 14 and 28 days of activity and review achievements. |
+| 0:35 | **History** | Open a workout note, explore the yearly heatmap and compare monthly totals. |
+| 0:48 | **Organize** | Find preferences for reminders, language, themes and motion. |
+| 0:49 | **Preferences → Language** | Switch from English to Brazilian Portuguese and back without reloading the app. |
+| 0:57 | **Organize** | Try different themes, reorder and pause habits, edit a category and find the backup controls. |
+| 1:30 | **New habit** | Create an evening guitar practice habit, choose an icon and check it off. |
 
 <details>
-<summary>Preview the dashboard without a video player</summary>
+<summary>Preview the tour without a video player</summary>
 
-[![Pulse dashboard switching from bars to a line chart and logging a workout](.github/assets/preview.webp)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-Inter.mp4)
+[![HabitHub in English, from a daily check-in to the calendar and language settings](.github/assets/preview.webp)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-EN.mp4)
 
 </details>
 
@@ -52,10 +54,8 @@ These desktop builds include the API and SQLite. They run offline without Node.j
 
 HabitHub starts in Brazilian Portuguese. On the web or desktop, open **Organizar → Preferências → Idioma** and select **English**. To switch back, open **Organize → Preferences → Language**. Each browser profile and desktop installation remembers its own choice. Habit names, categories and notes stay as you entered them.
 
-The video shows the Portuguese interface.
-
 <details>
-<summary>Match English controls to the Portuguese labels in the video</summary>
+<summary>English and Brazilian Portuguese controls</summary>
 
 | English | Portuguese |
 | --- | --- |
@@ -63,6 +63,8 @@ The video shows the Portuguese interface.
 | Progress | Evolução |
 | History | Histórico |
 | Organize | Organizar |
+| Preferences | Preferências |
+| Language | Idioma |
 | New habit | Novo hábito |
 | Every day | Todo dia |
 | A few days a week | Alguns dias por semana |
