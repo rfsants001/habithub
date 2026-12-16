@@ -8,14 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Windows-x64-Setup.exe"><img src=".github/assets/windows.png" width="234" alt="Download the Windows x64 installer" /></a>
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Windows-x64-Setup.exe"><img src=".github/assets/windows.png" width="234" alt="Download the Windows x64 installer" /></a>
   &nbsp;
-  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-macOS-arm64.zip"><img src=".github/assets/macos.png" width="234" alt="Download HabitHub for macOS on Apple Silicon" /></a>
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-macOS-arm64.zip"><img src=".github/assets/macos.png" width="234" alt="Download HabitHub for macOS on Apple Silicon" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-macOS-x64.zip">Intel Mac</a> ·
-  <a href="https://github.com/rfsants001/habithub/releases/tag/v0.2.0">Release notes &amp; checksums</a> ·
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-macOS-x64.zip">Intel Mac</a> ·
+  <a href="https://github.com/rfsants001/habithub/releases/tag/v0.2.1">Release notes &amp; checksums</a> ·
   <a href="#self-host-the-web-app">Self-host with Docker</a>
 </p>
 
@@ -23,7 +23,7 @@
 
 https://github.com/user-attachments/assets/595c280e-6d7e-4cc4-9d78-f82997df371f
 
-[Download the full tour (MP4, 1:39)](https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Pulse-Inter.mp4) · [Mobile preview](.github/assets/mobile.png)
+[Download the full tour (MP4, 1:39)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-Inter.mp4) · [Mobile preview](.github/assets/mobile.png)
 
 | Time | Screen | What to try |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/595c280e-6d7e-4cc4-9d78-f82997df371f
 <details>
 <summary>Preview the dashboard without a video player</summary>
 
-[![Pulse dashboard switching from bars to a line chart and logging a workout](.github/assets/preview.webp)](https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Pulse-Inter.mp4)
+[![Pulse dashboard switching from bars to a line chart and logging a workout](.github/assets/preview.webp)](https://github.com/rfsants001/habithub/releases/download/v0.2.1/HabitHub-Pulse-Inter.mp4)
 
 </details>
 
