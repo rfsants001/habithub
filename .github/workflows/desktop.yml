@@ -1,0 +1,35 @@
+name: Desktop
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run setup
+      - run: npm --prefix desktop ci
+      - run: npm run verify
+      - run: npm --prefix desktop test
+      - run: node package.mjs
+        working-directory: desktop
+      - name: Archive macOS bundle
+        if: runner.os == 'macOS'
+        working-directory: desktop/dist
+        run: ditto -c -k --sequesterRsrc --keepParent HabitHub-darwin-*/HabitHub.app HabitHub-macOS.zip
+      - name: Archive Windows build
+        if: runner.os == 'Windows'
+        working-directory: desktop/dist
+        run: Compress-Archive -Path HabitHub-win32-* -DestinationPath HabitHub-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HabitHub-${{ runner.os }}-${{ runner.arch }}
+          path: desktop/dist/*.zip
+          if-no-files-found: error

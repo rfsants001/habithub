@@ -330,13 +330,13 @@ describe("GET /habits — stats por hábito", () => {
     });
   });
 
-  test("no streak or record fields — that is Phase 2 (ADR-003)", async () => {
+  test("the first completed day starts a streak", async () => {
     const { habit } = await given();
     await commit(habit.id);
 
     const [listed] = await listHabits();
 
-    expect(listed).not.toHaveProperty("streak");
+    expect(listed.streak).toBe(1);
     expect(listed).not.toHaveProperty("record");
   });
 });

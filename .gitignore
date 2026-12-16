@@ -42,3 +42,6 @@ habithub-backup*.json
 .env.*
 !.env.example
 *.tgz
+
+# Local notes and previous docs
+/docs/

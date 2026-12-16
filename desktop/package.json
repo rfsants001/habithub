@@ -1,0 +1,25 @@
+{
+  "name": "habithub-desktop",
+  "productName": "HabitHub",
+  "version": "0.2.0",
+  "description": "HabitHub Pulse",
+  "license": "MIT",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:app": "npm --prefix ../web run build && node prepare.mjs",
+    "test": "npm run prepare:app && node smoke.cjs",
+    "test:web": "npm run prepare:app && node web-smoke.cjs",
+    "start": "npm run prepare:app && electron stage",
+    "package": "npm run prepare:app && node package.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^19.0.0",
+    "electron": "45.6.1",
+    "esbuild": "^0.27.0",
+    "sharp": "^0.34.5",
+    "png-to-ico": "^3.0.1",
+    "png2icons": "^2.0.1",
+    "playwright-core": "^1.58.0"
+  }
+}

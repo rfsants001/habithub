@@ -5,11 +5,7 @@ export function isRealDay(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(year, month - 1, day);
 
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
 export const commitDate = z
@@ -34,6 +30,7 @@ export const commitDate = z
 export const createCommitSchema = z.object({
   message: z.string().trim().max(200).optional(),
   date: commitDate.optional(),
+  amount: z.number().positive().max(1e9).optional(),
 });
 
 export type CreateCommit = z.infer<typeof createCommitSchema>;

@@ -1,23 +1,71 @@
 <p align="center">
-  <img src="docs/banner.webp" width="100%" alt="HabitHub — Build habits on your terms. A self-hosted habit tracker." />
+  <img src=".github/assets/pulse.png" width="100%" alt="HabitHub Pulse — Your habits, at your pace." />
 </p>
 
-# HabitHub
+<p align="center">
+  <strong>Track daily habits, weekly goals and measurable progress on your own device.</strong><br/>
+  Brazilian Portuguese interface · Local SQLite storage · No account required
+</p>
 
-**Track your habits and see your progress, one square at a time.** HabitHub is a personal habit tracker that runs on your own computer or server. Check in from a desktop or mobile browser, see when you followed through, and keep your history in a local SQLite database. The app is in Brazilian Portuguese and requires no account.
+<p align="center">
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Windows-x64-Setup.exe"><img src=".github/assets/windows.png" width="234" alt="Download the Windows x64 installer" /></a>
+  &nbsp;
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-macOS-arm64.zip"><img src=".github/assets/macos.png" width="234" alt="Download HabitHub for macOS on Apple Silicon" /></a>
+</p>
 
-[Install](#install) · [Your first habit](#your-first-habit) · [Screenshots](#screenshots) · [Backups and remote access](#backups-and-remote-access)
+<p align="center">
+  <a href="https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-macOS-x64.zip">Intel Mac</a> ·
+  <a href="https://github.com/rfsants001/habithub/releases/tag/v0.2.0">Release notes &amp; checksums</a> ·
+  <a href="#self-host-the-web-app">Self-host with Docker</a>
+</p>
 
-## What you can do
+## See HabitHub in action
 
-- **Plan around your week.** Set habits you want to do daily or pick a weekly target such as three workouts. Choose the days as you go.
-- **Check in with one click.** Mark a habit as done, undo a mistake, or add a past check-in with an optional note.
-- **See the days you showed up.** Open a monthly calendar for a specific habit or use the annual heatmap to see activity across a category.
-- **Keep a record when your routine changes.** Archive and restore habits without losing their history, and export your data as JSON.
+https://github.com/user-attachments/assets/595c280e-6d7e-4cc4-9d78-f82997df371f
 
-## Install
+[Download the full tour (MP4, 1:39)](https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Pulse-Inter.mp4) · [Mobile preview](.github/assets/mobile.png)
 
-Install Git and [Docker with Compose](https://docs.docker.com/compose/install/) before running these commands.
+| Time | Screen | What to try |
+| --- | --- | --- |
+| 0:00 | **Hoje** | Filter by time of day, check off a workout or log your water intake. |
+| 0:23 | **Evolução** | Compare the last 14 or 28 days, review weekly goals and see which badges you earned. |
+| 0:33 | **Histórico** | Open a day to read your notes or explore a category’s annual heatmap. |
+| 0:46 | **Organizar** | Switch themes, adjust motion, reorder habits, schedule a break and manage backups. |
+| 1:19 | **Novo hábito** | Set up a guitar practice routine with its own icon and time of day. |
+
+<details>
+<summary>Preview the dashboard without a video player</summary>
+
+[![Pulse dashboard switching from bars to a line chart and logging a workout](.github/assets/preview.webp)](https://github.com/rfsants001/habithub/releases/download/v0.2.0/HabitHub-Pulse-Inter.mp4)
+
+</details>
+
+## Get started
+
+**Windows x64** — Run the installer, then open **HabitHub** from the Start menu. It installs for the current user.
+
+**macOS** — The main button is for Apple Silicon. For an Intel processor, use the Intel Mac link above. Extract the ZIP and move HabitHub.app to Applications.
+
+These desktop builds include the API and SQLite. They run offline without Node.js, Docker or a separate server. The Windows build was tested locally. The macOS builds were cross-packaged and have not been tested on a Mac. The installer has no publisher certificate and the Mac apps are ad hoc signed without Apple notarization. Your OS may block them.
+
+### Your first week
+
+1. On **Hoje**, select **Novo hábito**. Give it a name, category and icon. Choose **Todo dia** for a daily routine or **Alguns dias por semana** for a weekly target. Three workouts means three distinct days between Monday and Sunday.
+2. Select **Concluir** when you finish. For a quantity goal, use **Registrar** and enter the total so far. If you drank 500 ml and then another 250 ml, enter **750 ml**. Partial progress stays in your history.
+3. Each completed habit earns 10 XP per day. Every 100 XP adds a level. Use **Desfazer** to undo a check-in or the habit menu to log a past date.
+4. In **Organizar**, turn on reminders and set a time when editing a habit. Keep the app open for reminders. Vacation mode pauses your routine through the selected date and preserves streaks.
+
+## Back up or move your data
+
+Each desktop installation and self-hosted server has a separate database. There is no automatic sync between them.
+
+- **Export** from **Organizar → Backup → Baixar backup**. Wait for any pending offline check-ins to sync first. Keep the JSON private because it includes your notes.
+- **Restore** in **Organizar → Importar backup** on an empty installation. Review the counts before confirming. The interface accepts files up to 15 MB. Restore before creating any categories.
+- **Update** after exporting a backup. Install the new desktop build over the previous one, or pull the updated source and rerun Docker Compose. Database migrations run at startup.
+
+## Self-host the web app
+
+Install Git and [Docker Compose](https://docs.docker.com/compose/install/), then run
 
 ```sh
 git clone https://github.com/rfsants001/habithub.git
@@ -25,52 +73,28 @@ cd habithub
 docker compose up -d --build
 ```
 
-Open [http://localhost:8080](http://localhost:8080) on the same machine. The first build may take a few minutes. Compose stores your data in the `habits` volume, and HabitHub applies database migrations at startup.
+Open [localhost:8080](http://localhost:8080). Compose stores data in the `habits` volume. Set `HABITHUB_PORT` or `TZ` in `.env` to change the default port or the `America/Sao_Paulo` time zone.
 
-## Your first habit
+The default binding is `127.0.0.1`. This is a single-user app without authentication. Keep it private. For phone access, use a private network or an authenticated HTTPS proxy.
 
-1. On **Hoje** (Today), select **Novo hábito** (New habit). Give it a name and choose or create a category.
-2. Pick **Todo dia** (Every day) or **Alguns dias por semana** (Some days per week). Weekly goals count distinct days from Monday to Sunday.
-3. After doing the habit, select **Marcar como feito** (Mark as done). Use **Desfazer** (Undo) if you clicked by mistake. For a past date, open the habit’s options and choose **Registrar em outra data** (Log another date).
-4. Open **Histórico** (History) to find the days you checked in. Select a habit for its monthly calendar or a category for its annual heatmap.
-
-Use **Organizar** (Organize) to manage categories, restore archived habits, or download a backup.
-
-## Screenshots
-
-![The Today screen with example habits, weekly progress and one-click check-ins](docs/preview.png)
-
-<details>
-  <summary>See HabitHub on a phone</summary>
-  <br />
-  <img src="docs/preview-mobile.webp" width="340" alt="HabitHub in a mobile browser. A weekly workout goal and daily habits appear on the Today screen." />
-</details>
-
-## Backups and remote access
-
-| Task | How to do it |
-| --- | --- |
-| Back up your history | Go to **Organizar → Backup → Baixar backup** to download a JSON file. |
-| Restore a backup | Use the restore command in the [self-hosting guide](docs/self-hosting.md#fazer-backup-e-restaurar) with a fresh database. |
-| Access it from your phone | Put the whole app behind a private VPN or an authenticated HTTPS reverse proxy. The default setup listens on `127.0.0.1` and serves one person per instance. |
-| Change the port or time zone | Set `HABITHUB_PORT` or `TZ` in `.env`. The default port is `8080` and the default time zone is `America/Sao_Paulo`. |
-| Update HabitHub | Download a backup, run `git pull --ff-only` in your checkout, then run `docker compose up -d --build` again. |
-
-For details on remote access, database migration and recovery, see the [self-hosting guide in Portuguese](docs/self-hosting.md).
+Open the production web app online over HTTPS or localhost before using it offline. Compatible browsers can install it as a PWA. Offline check-ins stay in that browser until you reconnect. Editing habits, detailed history and backups need the API.
 
 ## Develop locally
 
-Use Node.js 24 and npm. `better-sqlite3` may need Python and C/C++ build tools on platforms without a prebuilt binary.
+Use Node.js 24 and npm. The UI uses React, TypeScript, Motion, Inter and Lucide. The API uses Fastify, Drizzle and SQLite. Electron bundles both into the desktop app.
 
 ```sh
 npm run setup
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). `npm run dev` starts the API and the web app in one terminal. Press Ctrl+C to stop both. Run `npm run setup` after pulling changes to either lockfile.
+Open [localhost:5173](http://localhost:5173). The API defaults to port 3000 and `api/habithub.db`. Run `npm run verify` for type checks, lint and API tests, then `npm run build` for the production web app.
 
-Use `npm run dev:api` or `npm run dev:web` to run a single service. Set `PORT` for the API or `WEB_PORT` for the web app if the defaults (`3000` and `5173`) are in use. The API uses `api/habithub.db` by default.
+```sh
+npm --prefix desktop ci
+npm --prefix desktop start
+```
 
-Run `npm run verify` and `npm run build` to check your changes. `npm run tui` opens the optional interactive control panel.
+Run `npm --prefix desktop test` for the Electron smoke test with a temporary profile. Use `npm --prefix desktop run package` to build for the current platform. After packaging Windows x64, run `node installer.mjs` from `desktop/` with NSIS 3 on your PATH to generate the installer.
 
-The UI uses React, TypeScript and [Lucide](https://lucide.dev/). The API uses Fastify and SQLite. See the [product notes](docs/product.md) and [accessibility checklist](docs/accessibility.md) for more on the design and roadmap.
+[MIT license](LICENSE)

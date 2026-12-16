@@ -7,8 +7,14 @@ import { migrateDatabase } from "./db/migrate";
 import { today, weekBounds } from "./db/date";
 import { habitsRepository } from "./repositories/habits";
 import { categoriesRepository } from "./repositories/categories";
-import { exportBackup } from "./db/backup";
+import { exportBackup, importBackup, validateBackup } from "./db/backup";
 
+import { db } from "./db/client";
+import { habits } from "./db/schema";
+import { eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { calendarDay } from "./schemas/habit";
+import { formatDate } from "./db/date";
 import { loggerOptions } from "./logger";
 import { categoryRoutes } from "./routes/categories";
 import { habitsRoutes } from "./routes/habits";
@@ -34,6 +40,56 @@ export function createServer() {
   app.get("/backup", async (_req, res) => {
     res.header("Content-Disposition", 'attachment; filename="habithub-backup.json"');
     return exportBackup();
+  });
+
+  app.post("/restore", { bodyLimit: 16 * 1024 * 1024 }, async (req, res) => {
+    const { backup, confirm } = z.object({ backup: z.unknown(), confirm: z.boolean() }).parse(req.body);
+    try {
+      const data = validateBackup(backup);
+      if (confirm) importBackup(data);
+      return { habits: data.habits.length, categories: data.categories.length, entries: data.entries.length };
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("banco vazio"))
+        return res.code(409).send({ error: error.message });
+      return res.code(400).send({ error: "Backup inválido ou incompleto." });
+    }
+  });
+
+  app.post("/order", async (req) => {
+    const ids = z
+      .array(z.number().int().positive())
+      .max(5000)
+      .refine((a) => new Set(a).size === a.length)
+      .parse(req.body);
+    db.transaction((tx) => {
+      ids.forEach((id, position) => tx.update(habits).set({ position }).where(eq(habits.id, id)).run());
+    });
+    return { ok: true };
+  });
+
+  app.post("/vacation", async (req) => {
+    const { ids, end } = z
+      .object({
+        ids: z.array(z.number().int().positive()).min(1).max(5000),
+        end: calendarDay.refine((d) => d >= today() && d <= "9999-12-31").nullable(),
+      })
+      .parse(req.body);
+    const now = today();
+    const yesterday = new Date(now + "T12:00:00");
+    yesterday.setDate(yesterday.getDate() - 1);
+    db.transaction(
+      (tx) => {
+        for (const h of tx.select().from(habits).where(inArray(habits.id, ids)).all()) {
+          const vacations = h.vacations.filter(([, b]) => b < now);
+          const first = h.vacations.find(([, b]) => b >= now)?.[0] ?? now;
+          if (end) vacations.push([first, end]);
+          else if (first < now) vacations.push([first, formatDate(yesterday)]);
+          tx.update(habits).set({ vacations }).where(eq(habits.id, h.id)).run();
+        }
+      },
+      { behavior: "immediate" },
+    );
+    return { ok: true };
   });
 
   app.get("/health", { logLevel: "silent" }, async () => {
@@ -89,9 +145,7 @@ export function createServer() {
   return app;
 }
 
-const executadoDireto =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+const executadoDireto = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (executadoDireto) {
   migrateDatabase();
@@ -100,12 +154,7 @@ if (executadoDireto) {
 
   app
     .listen({ port, host: process.env.SERVER_HOST ?? "127.0.0.1" })
-    .then((address) =>
-      app.log.info(
-        { address, pid: process.pid, node: process.version },
-        "api.started",
-      ),
-    )
+    .then((address) => app.log.info({ address, pid: process.pid, node: process.version }, "api.started"))
     .catch((err) => {
       app.log.error(err, "api.start-failed");
       process.exit(1);

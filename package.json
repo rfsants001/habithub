@@ -1,7 +1,7 @@
 {
   "name": "habithub",
-  "version": "0.1.0-beta",
-  "description": "App de hábitos com a estética do contribution graph do GitHub — orquestrador dos pacotes api/ e web/",
+  "version": "0.2.0",
+  "description": "HabitHub Pulse — personal habit tracker for desktop and the web",
   "private": true,
   "license": "MIT",
   "engines": {
