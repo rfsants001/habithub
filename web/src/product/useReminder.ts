@@ -1,8 +1,14 @@
+import type { Translator } from '../lib/i18n';
 import { useEffect } from 'react';
 import type { Overview } from '../api/client';
 import { formatDate } from '../lib/date';
 import { enabled } from './pulse';
-export function useReminder(data: Overview | null, notify: (message: string) => void, enabledHere: boolean) {
+export function useReminder(
+  data: Overview | null,
+  notify: (message: string) => void,
+  enabledHere: boolean,
+  t: Translator,
+) {
   useEffect(() => {
     if (!data || !enabledHere) return;
     function check() {
@@ -14,7 +20,7 @@ export function useReminder(data: Overview | null, notify: (message: string) => 
         const key = 'pulse.notice.' + h.id;
         if (localStorage.getItem(key) === data.today + clock) continue;
         localStorage.setItem(key, data.today + clock);
-        notify('Hora de começar: ' + h.name);
+        notify(t('Hora de começar:') + ' ' + h.name);
         if ('Notification' in window && Notification.permission === 'granted') {
           const opts = { body: h.name, tag: key, icon: '/pulse-192.png' };
           try {
@@ -29,5 +35,5 @@ export function useReminder(data: Overview | null, notify: (message: string) => 
     check();
     const timer = setInterval(check, 15000);
     return () => clearInterval(timer);
-  }, [data, notify, enabledHere]);
+  }, [data, notify, enabledHere, t]);
 }

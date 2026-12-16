@@ -1,11 +1,12 @@
+import { useI18n, parseLanguage, type Language } from '../lib/i18n';
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Bell, Palette, Palmtree, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bell, Languages, Palette, Palmtree, Upload } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api, explain, type Overview } from '../api/client';
-import { addDays, humanDate } from '../lib/date';
+import { addDays } from '../lib/date';
 import { iconFor, vacation } from './pulse';
 
-export type Preferences = { theme: string; motion: boolean; alerts: boolean };
+export type Preferences = { language: Language; theme: string; motion: boolean; alerts: boolean };
 export function Settings({
   data,
   refresh,
@@ -17,11 +18,14 @@ export function Settings({
   prefs: Preferences;
   update: (v: Preferences) => void;
 }) {
+  const { t, humanDate, checkIns } = useI18n();
   const active = data.habits.filter((h) => h.active);
   const [until, setUntil] = useState(addDays(data.today, 6));
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState('');
-  const [backup, setBackup] = useState<{ raw: unknown; label: string } | null>(null);
+  const [backup, setBackup] = useState<{ raw: unknown; preview: Awaited<ReturnType<typeof api.restore>> } | null>(
+    null,
+  );
   async function run(fn: () => Promise<string>) {
     if (busy) return;
     setBusy(true);
@@ -31,7 +35,7 @@ export function Settings({
       await refresh();
       setInfo(message);
     } catch (e) {
-      setInfo(e instanceof SyntaxError ? 'Escolha um arquivo JSON válido.' : explain(e));
+      setInfo(e instanceof SyntaxError ? t('Escolha um arquivo JSON válido.') : explain(e, t));
     } finally {
       setBusy(false);
     }
@@ -41,13 +45,13 @@ export function Settings({
     ids.splice(i + by, 0, ...ids.splice(i, 1));
     void run(async () => {
       await api.order(ids);
-      return 'Ordem salva.';
+      return t('Ordem salva.');
     });
   }
   function pause(ids: number[], end: string | null) {
     void run(async () => {
       await api.vacation(ids, end);
-      return end ? 'Férias até ' + humanDate(end) + '.' : 'Rotina retomada.';
+      return end ? t('Férias até') + ' ' + humanDate(end) + '.' : t('Rotina retomada.');
     });
   }
   async function alerts() {
@@ -66,25 +70,47 @@ export function Settings({
         <div className="panel-top">
           <h2 className="flex">
             <Palette size={20} />
-            Preferências
+            {t('Preferências')}
           </h2>
           <button className="button" onClick={alerts} aria-pressed={prefs.alerts}>
             <Bell size={16} />
-            {prefs.alerts ? 'Lembretes ativos' : 'Ativar lembretes'}
+            {prefs.alerts ? t('Lembretes ativos') : t('Ativar lembretes')}
           </button>
         </div>
         <p className="quiet">
-          Configure horários ao editar um hábito. Mantenha a janela aberta.{' '}
+          {t('Configure horários ao editar um hábito. Mantenha a janela aberta.')}{' '}
           {prefs.alerts && (!('Notification' in window) || Notification.permission !== 'granted')
-            ? 'Avisos somente dentro do app.'
+            ? t('Avisos somente dentro do app.')
             : ''}
         </p>
+        <label className="field language-field">
+          <span className="flex">
+            <Languages size={17} aria-hidden="true" />
+            {t('Idioma')}
+          </span>
+          <select
+            name="language"
+            value={prefs.language}
+            disabled={busy}
+            onChange={(e) => {
+              setInfo('');
+              update({ ...prefs, language: parseLanguage(e.target.value) });
+            }}
+          >
+            <option lang="pt-BR" value="pt-BR">
+              Português (Brasil)
+            </option>
+            <option lang="en-US" value="en-US">
+              English
+            </option>
+          </select>
+        </label>
         <div className="choices">
           {[
             ['pulse', 'Pulse'],
             ['ice', 'Glacial'],
             ['sun', 'Solar'],
-            ['violet', 'Violeta'],
+            ['violet', t('Violeta')],
           ].map(([key, label]) => (
             <button
               className="button"
@@ -102,15 +128,15 @@ export function Settings({
             checked={prefs.motion}
             onChange={(e) => update({ ...prefs, motion: e.target.checked })}
           />{' '}
-          Animações e transições
+          {t('Animações e transições')}
         </label>
       </section>
       {active.length > 0 && (
         <section className="card organize-card stack">
-          <h2>Ordem e férias</h2>
+          <h2>{t('Ordem e férias')}</h2>
           <div className="panel-top">
             <label className="field">
-              Pausar até (inclusive)
+              {t('Pausar até (inclusive)')}
               <input type="date" min={data.today} value={until} onChange={(e) => setUntil(e.target.value)} />
             </label>
             <div className="choices">
@@ -125,7 +151,7 @@ export function Settings({
                 }
               >
                 <Palmtree size={16} />
-                Pausar todos
+                {t('Pausar todos')}
               </button>
               {active.some((h) => vacation(h, data.today)) && (
                 <button
@@ -138,12 +164,12 @@ export function Settings({
                     )
                   }
                 >
-                  Retomar todos
+                  {t('Retomar todos')}
                 </button>
               )}
             </div>
           </div>
-          <p className="quiet">O retorno é automático no dia seguinte. As férias preservam a sequência.</p>
+          <p className="quiet">{t('O retorno é automático no dia seguinte. As férias preservam a sequência.')}</p>
           <ul className="manage-list">
             {active.map((h, i) => {
               const Icon = iconFor(h),
@@ -153,7 +179,7 @@ export function Settings({
                   <span className="manage-name">
                     <Icon size={17} />
                     {h.name}
-                    {end ? ' · até ' + humanDate(end) : ''}
+                    {end ? ' ' + t('· até') + ' ' + humanDate(end) : ''}
                   </span>
                   <div className="manage-actions">
                     <button
@@ -161,12 +187,12 @@ export function Settings({
                       disabled={busy || (!end && until < data.today)}
                       onClick={() => pause([h.id], end ? null : until)}
                     >
-                      {end ? 'Retomar' : 'Pausar'}
+                      {end ? t('Retomar') : t('Pausar')}
                     </button>
                     <button
                       className="icon-button"
                       disabled={busy || i === 0}
-                      aria-label={'Subir ' + h.name}
+                      aria-label={t('Subir') + ' ' + h.name}
                       onClick={() => move(i, -1)}
                     >
                       <ArrowUp size={17} />
@@ -174,7 +200,7 @@ export function Settings({
                     <button
                       className="icon-button"
                       disabled={busy || i === active.length - 1}
-                      aria-label={'Descer ' + h.name}
+                      aria-label={t('Descer') + ' ' + h.name}
                       onClick={() => move(i, 1)}
                     >
                       <ArrowDown size={17} />
@@ -189,14 +215,16 @@ export function Settings({
       <section className="card organize-card stack">
         <h2 className="flex">
           <Upload size={19} />
-          Importar backup
+          {t('Importar backup')}
         </h2>
         <p className="quiet">
-          A restauração requer uma base vazia. Confira a prévia antes de confirmar. Limite de 15 MB.
+          {t('A restauração requer uma base vazia. Confira a prévia antes de confirmar. Limite de 15 MB.')}
         </p>
         <input
+          className="visually-hidden"
+          id="backup-input"
           type="file"
-          aria-label="Selecionar backup"
+          aria-label={t('Selecionar backup')}
           accept=".json,application/json"
           disabled={busy}
           onChange={(e) => {
@@ -205,31 +233,32 @@ export function Settings({
             e.target.value = '';
             if (!file) return;
             if (file.size > 15 * 1024 * 1024) {
-              setInfo('O arquivo excede 15 MB.');
+              setInfo(t('O arquivo excede 15 MB.'));
               return;
             }
             void run(async () => {
               const raw = JSON.parse(await file.text());
               const preview = await api.restore(raw, false);
-              setBackup({
-                raw,
-                label:
-                  preview.categories +
-                  ' categorias, ' +
-                  preview.habits +
-                  ' hábitos e ' +
-                  preview.entries +
-                  ' registros.',
-              });
+              setBackup({ raw, preview });
               return '';
             });
           }}
         />
+        <label className="button backup-picker" htmlFor="backup-input">
+          <Upload size={16} />
+          {t('Selecionar backup')}
+        </label>
         {backup && (
           <>
-            <strong>{backup.label}</strong>
+            <strong>
+              {backup.preview.categories} {t(backup.preview.categories === 1 ? 'categoria' : 'categorias')},{' '}
+              {backup.preview.habits} {t(backup.preview.habits === 1 ? 'hábito' : 'hábitos')} {t('e')}{' '}
+              {backup.preview.entries} {checkIns(backup.preview.entries)}.
+            </strong>
             {data.categories.length || data.habits.length ? (
-              <p className="quiet">Esta base já contém dados. A importação foi bloqueada para preservá-los.</p>
+              <p className="quiet">
+                {t('Esta base já contém dados. A importação foi bloqueada para preservá-los.')}
+              </p>
             ) : (
               <button
                 className="button primary"
@@ -238,11 +267,11 @@ export function Settings({
                   void run(async () => {
                     await api.restore(backup.raw, true);
                     setBackup(null);
-                    return 'Backup restaurado.';
+                    return t('Backup restaurado.');
                   })
                 }
               >
-                Confirmar restauração
+                {t('Confirmar restauração')}
               </button>
             )}
           </>

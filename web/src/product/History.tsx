@@ -1,7 +1,8 @@
+import { useI18n } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, History as HistoryIcon, Trash2 } from 'lucide-react';
 import { api, explain, type Entry, type GraphResponse, type Habit, type Overview } from '../api/client';
-import { dayObject, fullWeekdays, humanDate, longDate, monthLabel, moveMonth, weekdays } from '../lib/date';
+import { dayObject, moveMonth } from '../lib/date';
 
 type Result<T> = { key: string; data: T; stale?: boolean } | { key: string; error: string };
 
@@ -18,6 +19,7 @@ export function History({
   revision: number;
   onRemove: (habit: Habit, entry: Entry) => void;
 }) {
+  const { t, humanDate, longDate, monthLabel, numberText } = useI18n();
   const selected = data.habits.find((habit) => habit.id === habitId) ?? data.habits[0];
   const currentMonth = data.today.slice(0, 7);
   const [month, setMonth] = useState(currentMonth);
@@ -36,12 +38,12 @@ export function History({
       (error) => {
         if (!controller.signal.aborted)
           setResult((old) =>
-            old?.key === key && 'data' in old ? { ...old, stale: true } : { key, error: explain(error) },
+            old?.key === key && 'data' in old ? { ...old, stale: true } : { key, error: explain(error, t) },
           );
       },
     );
     return () => controller.abort();
-  }, [id, month, key, revision]);
+  }, [id, month, key, revision, t]);
   const current = result?.key === key ? result : null;
   const entries = current && 'data' in current ? current.data : null;
   const grouped = new Map<string, Entry[]>();
@@ -58,20 +60,20 @@ export function History({
           <span className="empty-icon">
             <HistoryIcon size={24} />
           </span>
-          <h2>Seu histórico começa aqui</h2>
-          <p>Crie e marque um hábito para acompanhar os dias em que você o fez.</p>
+          <h2>{t('Seu histórico começa aqui')}</h2>
+          <p>{t('Crie e marque um hábito para acompanhar os dias em que você o fez.')}</p>
         </section>
       ) : (
         <section className="history-card card" aria-labelledby="habit-calendar">
           <div className="panel-top">
             <div>
               <span className="eyebrow">
-                <CalendarDays size={16} /> POR HÁBITO
+                <CalendarDays size={16} /> {t('POR HÁBITO')}
               </span>
-              <h2 id="habit-calendar">Calendário mensal</h2>
+              <h2 id="habit-calendar">{t('Calendário mensal')}</h2>
             </div>
             <div className="field compact">
-              <label htmlFor="history-habit">Hábito</label>
+              <label htmlFor="history-habit">{t('Hábito')}</label>
               <select
                 id="history-habit"
                 value={selected.id}
@@ -83,7 +85,7 @@ export function History({
                 {data.habits.map((habit) => (
                   <option key={habit.id} value={habit.id}>
                     {habit.name}
-                    {habit.active ? '' : ' (arquivado)'}
+                    {habit.active ? '' : ' ' + t('(arquivado)')}
                   </option>
                 ))}
               </select>
@@ -92,7 +94,7 @@ export function History({
           <div className="calendar-nav">
             <button
               className="icon-button"
-              aria-label="Mês anterior"
+              aria-label={t('Mês anterior')}
               disabled={month === '1900-01'}
               onClick={() => changeMonth(-1)}
             >
@@ -101,7 +103,7 @@ export function History({
             <h3>{monthLabel(month)}</h3>
             <button
               className="icon-button"
-              aria-label="Próximo mês"
+              aria-label={t('Próximo mês')}
               disabled={month >= currentMonth}
               onClick={() => changeMonth(1)}
             >
@@ -110,18 +112,18 @@ export function History({
           </div>
           {!current ? (
             <p className="quiet" role="status">
-              Carregando os registros…
+              {t('Carregando os registros…')}
             </p>
           ) : 'error' in current ? (
             <div role="alert" className="feedback error">
               <p>{current.error}</p>
               <button className="button" onClick={() => setRetry((n) => n + 1)}>
-                Tentar novamente
+                {t('Tentar novamente')}
               </button>
             </div>
           ) : (
             <>
-              {current.stale && <p role="status">Sem atualização. Exibindo a última consulta.</p>}
+              {current.stale && <p role="status">{t('Sem atualização. Exibindo a última consulta.')}</p>}
               <MonthTable
                 key={month}
                 month={month}
@@ -131,23 +133,32 @@ export function History({
                 onPick={setDay}
               />
               <p className="quiet calendar-summary">
-                {grouped.size === 1 ? '1 dia com registro' : `${grouped.size} dias com registro`} neste mês.{' '}
-                {grouped.size > 0 && 'Selecione um dia marcado para ver os detalhes.'}
+                {grouped.size === 1 ? t('1 dia com registro') : grouped.size + ' ' + t('dias com registro')}{' '}
+                {t('neste mês.')} {grouped.size > 0 && t('Selecione um dia marcado para ver os detalhes.')}
               </p>
               {selectedEntries && day && (
-                <div className="day-panel" aria-label={`Registros de ${longDate(day)}`}>
+                <div className="day-panel" aria-label={t('Registros de') + ' ' + longDate(day)}>
                   <h3>{longDate(day)}</h3>
                   <ul>
                     {selectedEntries.map((entry, index) => (
                       <li key={entry.id}>
                         <span>
-                          {entry.target ? entry.amount + ' / ' + entry.target + ' ' + entry.unit + ' · ' : ''}
-                          {entry.message || 'Sem nota'}
+                          {entry.target
+                            ? numberText(entry.amount) +
+                              ' / ' +
+                              numberText(entry.target) +
+                              ' ' +
+                              entry.unit +
+                              ' · '
+                            : ''}
+                          {entry.message || t('Sem nota')}
                         </span>
                         <button
                           className="icon-button"
                           onClick={() => onRemove(selected, entry)}
-                          aria-label={`Remover registro ${index + 1} de ${humanDate(day)}`}
+                          aria-label={
+                            t('Remover registro') + ' ' + (index + 1) + ' ' + t('na data') + ' ' + humanDate(day)
+                          }
                         >
                           <Trash2 size={17} />
                         </button>
@@ -178,12 +189,15 @@ function MonthTable({
   selection: string | null;
   onPick: (date: string | null) => void;
 }) {
+  const { t, weekdays, fullWeekdays, monthLabel, checkIns } = useI18n();
   const first = dayObject(`${month}-01`);
   const offset = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   return (
     <table className="calendar">
-      <caption className="visually-hidden">Registros de {monthLabel(month)}</caption>
+      <caption className="visually-hidden">
+        {t('Registros de')} {monthLabel(month)}
+      </caption>
       <thead>
         <tr>
           {weekdays.map((label, i) => (
@@ -202,7 +216,7 @@ function MonthTable({
               if (number < 1 || number > days) return <td key={wd} />;
               const date = `${month}-${String(number).padStart(2, '0')}`;
               const count = grouped.get(date)?.length ?? 0;
-              const label = `${number}${date === today ? ', hoje' : ''}, ${count === 1 ? '1 registro' : count > 1 ? `${count} registros` : date > today ? 'dia futuro' : 'sem registro'}`;
+              const label = `${number}${date === today ? t(', hoje') : ''}, ${count === 1 ? t('1 registro') : count > 1 ? count + ' ' + checkIns(count) : date > today ? t('dia futuro') : t('sem registro')}`;
               return (
                 <td key={wd} data-today={date === today || undefined} data-future={date > today || undefined}>
                   {count ? (
@@ -232,6 +246,7 @@ function MonthTable({
 }
 
 function YearGraph({ data, revision }: { data: Overview; revision: number }) {
+  const { t } = useI18n();
   const currentYear = Number(data.today.slice(0, 4));
   const [year, setYear] = useState(currentYear);
   const [categoryId, setCategoryId] = useState(data.categories[0]?.id);
@@ -249,22 +264,22 @@ function YearGraph({ data, revision }: { data: Overview; revision: number }) {
       (error) => {
         if (!controller.signal.aborted)
           setResult((old) =>
-            old?.key === key && 'data' in old ? { ...old, stale: true } : { key, error: explain(error) },
+            old?.key === key && 'data' in old ? { ...old, stale: true } : { key, error: explain(error, t) },
           );
       },
     );
     return () => controller.abort();
-  }, [id, year, key, revision]);
+  }, [id, year, key, revision, t]);
   const current = result?.key === key ? result : null;
   return (
     <section className="history-card card" aria-labelledby="annual-history">
       <div className="panel-top">
         <div>
-          <span className="eyebrow">POR CATEGORIA</span>
-          <h2 id="annual-history">Mapa do ano</h2>
+          <span className="eyebrow">{t('POR CATEGORIA')}</span>
+          <h2 id="annual-history">{t('Mapa do ano')}</h2>
         </div>
         <div className="field compact">
-          <label htmlFor="history-category">Categoria</label>
+          <label htmlFor="history-category">{t('Categoria')}</label>
           <select id="history-category" value={id} onChange={(event) => setCategoryId(Number(event.target.value))}>
             {data.categories.map((item) => (
               <option key={item.id} value={item.id}>
@@ -277,7 +292,7 @@ function YearGraph({ data, revision }: { data: Overview; revision: number }) {
       <div className="calendar-nav">
         <button
           className="icon-button"
-          aria-label="Ano anterior"
+          aria-label={t('Ano anterior')}
           disabled={year <= 1900}
           onClick={() => setYear((n) => n - 1)}
         >
@@ -286,7 +301,7 @@ function YearGraph({ data, revision }: { data: Overview; revision: number }) {
         <h3>{year}</h3>
         <button
           className="icon-button"
-          aria-label="Próximo ano"
+          aria-label={t('Próximo ano')}
           disabled={year >= currentYear}
           onClick={() => setYear((n) => n + 1)}
         >
@@ -295,18 +310,18 @@ function YearGraph({ data, revision }: { data: Overview; revision: number }) {
       </div>
       {!current ? (
         <p className="quiet" role="status">
-          Carregando o mapa…
+          {t('Carregando o mapa…')}
         </p>
       ) : 'error' in current ? (
         <div role="alert" className="feedback error">
           <p>{current.error}</p>
           <button className="button" onClick={() => setRetry((n) => n + 1)}>
-            Tentar novamente
+            {t('Tentar novamente')}
           </button>
         </div>
       ) : (
         <>
-          {current.stale && <p role="status">Exibindo a última consulta.</p>}
+          {current.stale && <p role="status">{t('Exibindo a última consulta.')}</p>}
           <Heatmap key={key} graph={current.data} today={data.today} />
         </>
       )}
@@ -315,6 +330,7 @@ function YearGraph({ data, revision }: { data: Overview; revision: number }) {
 }
 
 function Heatmap({ graph, today }: { graph: GraphResponse; today: string }) {
+  const { t, monthLabel, monthShort } = useI18n();
   const recorded = graph.weeks.flat().filter((day) => day && day.total > 0);
   const byMonth = new Map<string, { days: number; records: number }>();
   for (const day of recorded) {
@@ -326,14 +342,14 @@ function Heatmap({ graph, today }: { graph: GraphResponse; today: string }) {
   const labels = graph.weeks
     .map((week) => week.find((day) => day?.date.endsWith('-01'))?.date)
     .map((date) => date?.slice(5, 7));
-  const monthShort = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
   return (
     <>
       <div
         className="heat-scroll"
         tabIndex={0}
         role="region"
-        aria-label="Mapa anual rolável. Os dados também estão no resumo mensal abaixo."
+        aria-label={t('Mapa anual rolável. Os dados também estão no resumo mensal abaixo.')}
       >
         <div
           className="heatmap"
@@ -357,21 +373,22 @@ function Heatmap({ graph, today }: { graph: GraphResponse; today: string }) {
         </div>
       </div>
       <p className="quiet calendar-summary">
-        {recorded.length === 1 ? '1 dia com registro' : `${recorded.length} dias com registro`} em {graph.year}.
-        Tons mais intensos indicam mais registros.
+        {recorded.length === 1 ? t('1 dia com registro') : recorded.length + ' ' + t('dias com registro')}{' '}
+        {t('em')} {graph.year}
+        {t('. Tons mais intensos indicam mais registros.')}
       </p>
       <details className="monthly-summary">
-        <summary>Ver números por mês</summary>
+        <summary>{t('Ver números por mês')}</summary>
         {byMonth.size ? (
           <table>
             <caption className="visually-hidden">
-              Resumo de {graph.category.name} em {graph.year}
+              {t('Resumo de')} {graph.category.name} {t('em')} {graph.year}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Mês</th>
-                <th scope="col">Dias</th>
-                <th scope="col">Registros</th>
+                <th scope="col">{t('Mês')}</th>
+                <th scope="col">{t('Dias')}</th>
+                <th scope="col">{t('Registros')}</th>
               </tr>
             </thead>
             <tbody>
@@ -385,7 +402,7 @@ function Heatmap({ graph, today }: { graph: GraphResponse; today: string }) {
             </tbody>
           </table>
         ) : (
-          <p className="quiet">Nenhum registro neste ano.</p>
+          <p className="quiet">{t('Nenhum registro neste ano.')}</p>
         )}
       </details>
     </>

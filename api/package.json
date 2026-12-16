@@ -1,6 +1,6 @@
 {
   "name": "habithub-api",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "HabitHub API — Fastify + TypeScript + Drizzle/SQLite",
   "license": "MIT",
   "author": "",

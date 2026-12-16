@@ -853,3 +853,32 @@ input::file-selector-button:hover {
     gap: 0;
   }
 }
+
+.language-field {
+  grid-template-columns: auto minmax(0, 16rem);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.organize-card > .backup-picker {
+  justify-self: start;
+  margin-block-start: 0;
+  cursor: pointer;
+}
+
+#backup-input:focus-visible + .backup-picker {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+#backup-input:disabled + .backup-picker {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .language-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

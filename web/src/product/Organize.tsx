@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n';
 import { Archive, Download, Folder, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Habit, Overview } from '../api/client';
 import type { EditorState } from './Editor';
@@ -17,6 +18,7 @@ export function Organize({
   restoring: ReadonlySet<number>;
   exporting: boolean;
 }) {
+  const { t } = useI18n();
   const archived = data.habits.filter((habit) => !habit.active);
   return (
     <div className="organize">
@@ -24,16 +26,16 @@ export function Organize({
         <div className="panel-top">
           <div>
             <span className="eyebrow">
-              <Folder size={16} /> SEUS GRUPOS
+              <Folder size={16} /> {t('SEUS GRUPOS')}
             </span>
-            <h2 id="categories-title">Categorias</h2>
+            <h2 id="categories-title">{t('Categorias')}</h2>
           </div>
           <button className="button" onClick={() => onEdit({ kind: 'category' })}>
-            <Plus size={18} /> Nova categoria
+            <Plus size={18} /> {t('Nova categoria')}
           </button>
         </div>
         {!data.categories.length ? (
-          <p className="quiet">As categorias ajudam a separar partes da sua rotina.</p>
+          <p className="quiet">{t('As categorias ajudam a separar partes da sua rotina.')}</p>
         ) : (
           <ul className="manage-list">
             {data.categories.map((category) => {
@@ -48,7 +50,7 @@ export function Organize({
                     <button
                       className="icon-button"
                       onClick={() => onEdit({ kind: 'category', category })}
-                      aria-label={`Editar categoria ${category.name}`}
+                      aria-label={t('Editar categoria') + ' ' + category.name}
                     >
                       <Pencil size={17} />
                     </button>
@@ -56,7 +58,7 @@ export function Organize({
                       <button
                         className="icon-button"
                         onClick={() => onEdit({ kind: 'deleteCategory', category })}
-                        aria-label={`Excluir categoria ${category.name}`}
+                        aria-label={t('Excluir categoria') + ' ' + category.name}
                       >
                         <Trash2 size={17} />
                       </button>
@@ -72,13 +74,13 @@ export function Organize({
         <div className="panel-top">
           <div>
             <span className="eyebrow">
-              <Archive size={16} /> FORA DA ROTINA
+              <Archive size={16} /> {t('FORA DA ROTINA')}
             </span>
-            <h2 id="archived-title">Hábitos arquivados</h2>
+            <h2 id="archived-title">{t('Hábitos arquivados')}</h2>
           </div>
         </div>
         {!archived.length ? (
-          <p className="quiet">Nenhum hábito arquivado.</p>
+          <p className="quiet">{t('Nenhum hábito arquivado.')}</p>
         ) : (
           <ul className="manage-list">
             {archived.map((habit) => (
@@ -91,9 +93,9 @@ export function Organize({
                   className="button"
                   aria-disabled={restoring.has(habit.id) || undefined}
                   onClick={() => onRestore(habit)}
-                  aria-label={`Restaurar ${habit.name}`}
+                  aria-label={t('Restaurar') + ' ' + habit.name}
                 >
-                  <RotateCcw size={17} /> Restaurar
+                  <RotateCcw size={17} /> {t('Restaurar')}
                 </button>
               </li>
             ))}
@@ -103,15 +105,15 @@ export function Organize({
       <section className="card organize-card" aria-labelledby="backup-title">
         <div className="panel-top">
           <div>
-            <span className="eyebrow">DADOS DA SUA INSTÂNCIA</span>
-            <h2 id="backup-title">Backup</h2>
+            <span className="eyebrow">{t('DADOS DA SUA INSTÂNCIA')}</span>
+            <h2 id="backup-title">{t('Backup')}</h2>
           </div>
         </div>
         <p className="quiet">
-          Baixe uma cópia das suas categorias, hábitos e registros. Guarde o arquivo em um local privado.
+          {t('Baixe uma cópia das suas categorias, hábitos e registros. Guarde o arquivo em um local privado.')}
         </p>
         <button className="button" aria-disabled={exporting || undefined} onClick={onBackup}>
-          <Download size={18} /> {exporting ? 'Preparando…' : 'Baixar backup'}
+          <Download size={18} /> {exporting ? t('Preparando…') : t('Baixar backup')}
         </button>
       </section>
     </div>

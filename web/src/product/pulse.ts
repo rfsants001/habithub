@@ -15,7 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Habit } from '../api/client';
-export const periods = { any: 'Livre', morning: 'Manhã', afternoon: 'Tarde', night: 'Noite' };
+export const periods = { any: 'Livre', morning: 'Manhã', afternoon: 'Tarde', night: 'Noite' } as const;
 export const icons = {
   auto: [Zap, 'Auto'],
   gym: [Dumbbell, 'Treino'],
@@ -35,17 +35,17 @@ export const icons = {
 export function iconFor(h: Habit) {
   if (h.icon && h.icon !== 'auto' && Object.hasOwn(icons, h.icon)) return icons[h.icon as keyof typeof icons][0];
   const name = (h.name + ' ' + h.categoryName).toLowerCase();
-  return /trein|academia/.test(name)
+  return /trein|academia|workout|gym|training/.test(name)
     ? Dumbbell
-    : /ler|leitura/.test(name)
+    : /ler|leitura|read/.test(name)
       ? BookOpen
       : /medit/.test(name)
         ? Brain
-        : /água/.test(name)
+        : /água|water/.test(name)
           ? Droplets
-          : /corr|camin/.test(name)
+          : /corr|camin|\brun|walk/.test(name)
             ? Footprints
-            : /escrev/.test(name)
+            : /escrev|writ/.test(name)
               ? PenLine
               : Zap;
 }

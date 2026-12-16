@@ -1,3 +1,4 @@
+import type { Translator } from '../lib/i18n';
 export type Category = { id: number; name: string; color: string };
 import { offlineOverview, storeOverview, flushQueue, enqueue, dropQueue } from './offline';
 export type HabitInput = {
@@ -29,7 +30,7 @@ export type Habit = HabitInput & {
 export type Overview = {
   offline?: boolean;
   pending?: number;
-  syncError?: string;
+  syncError?: number;
   today: string;
   week: { start: string; end: string };
   categories: Category[];
@@ -117,8 +118,8 @@ export const api = {
   backup: () => request<unknown>('/backup'),
 };
 
-export function explain(error: unknown) {
-  return error instanceof ApiError
-    ? error.message
-    : 'Não foi possível conectar. Confira se o HabitHub está rodando e tente de novo.';
+export function explain(error: unknown, t: Translator) {
+  if (!(error instanceof ApiError))
+    return t('Não foi possível conectar. Confira se o HabitHub está rodando e tente de novo.');
+  return t.apiError(error.message);
 }

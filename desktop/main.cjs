@@ -65,24 +65,31 @@ async function launch() {
     const url = new URL(req.url);
     if (url.host !== 'local') return new Response(null, { status: 403 });
     if (url.pathname === '/save-backup' && req.method === 'POST') {
+      const english = url.searchParams.get('lang') === 'en-US';
       try {
         const result = await server.inject({ method: 'GET', url: '/backup' });
         if (result.statusCode !== 200) throw Error('Backup failed');
         const { filePath, canceled } = await dialog.showSaveDialog(main, {
-          title: 'Salvar backup do HabitHub',
+          title: english ? 'Save HabitHub backup' : 'Salvar backup do HabitHub',
           defaultPath: join(
             app.getPath('documents'),
             'habithub-' + new Date().toISOString().slice(0, 10) + '.json',
           ),
-          filters: [{ name: 'Backup JSON', extensions: ['json'] }],
+          filters: [{ name: english ? 'JSON backup' : 'Backup JSON', extensions: ['json'] }],
         });
         if (canceled || !filePath) return Response.json({ saved: false });
         if (!filePath.toLowerCase().endsWith('.json'))
-          return Response.json({ error: 'Use a extensão .json.' }, { status: 400 });
+          return Response.json(
+            { error: english ? 'Use the .json extension.' : 'Use a extensão .json.' },
+            { status: 400 },
+          );
         await writeFile(filePath, result.rawPayload);
         return Response.json({ saved: true });
       } catch {
-        return Response.json({ error: 'Não foi possível salvar o arquivo.' }, { status: 500 });
+        return Response.json(
+          { error: english ? 'Could not save the file.' : 'Não foi possível salvar o arquivo.' },
+          { status: 500 },
+        );
       }
     }
     if (url.pathname.startsWith('/api/')) {
@@ -135,7 +142,11 @@ else {
     .then(launch)
     .catch((error) => {
       console.error(error);
-      if (!testing) dialog.showErrorBox('Falha ao abrir HabitHub', error.message);
+      if (!testing)
+        dialog.showErrorBox(
+          app.getLocale().startsWith('en') ? 'Could not open HabitHub' : 'Falha ao abrir HabitHub',
+          error.message,
+        );
       app.exit(1);
     });
 }

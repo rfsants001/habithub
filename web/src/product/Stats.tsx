@@ -1,7 +1,8 @@
+import { useI18n } from '../lib/i18n';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Activity, ArrowUpRight, BarChart3, ChartSpline, Check, Flame, Medal, Trophy, Zap } from 'lucide-react';
-import { addDays, humanDate, weekdays, dayObject } from '../lib/date';
+import { addDays, dayObject } from '../lib/date';
 import { enabled, level, xp } from './pulse';
 import type { Overview } from '../api/client';
 
@@ -44,6 +45,7 @@ export function Ring({ done, total }: { done: number; total: number }) {
   );
 }
 export function Chart({ data, initial = 7 }: { data: Overview; initial?: number }) {
+  const { t, humanDate, weekdays } = useI18n();
   const [length, setLength] = useState(initial);
   const [bars, setBars] = useState(true);
   const [hover, setHover] = useState<number | null>(null);
@@ -58,7 +60,7 @@ export function Chart({ data, initial = 7 }: { data: Overview; initial?: number 
   return (
     <section className="card chart">
       <div className="spread">
-        <h3>Atividade</h3>
+        <h3>{t('Atividade')}</h3>
         <div className="flex">
           {options.map((n) => (
             <button
@@ -73,15 +75,23 @@ export function Chart({ data, initial = 7 }: { data: Overview; initial?: number 
               {n}D
             </button>
           ))}
-          <button className="mini" aria-label={bars ? 'Ver linha' : 'Ver barras'} onClick={() => setBars(!bars)}>
+          <button
+            className="mini"
+            aria-label={bars ? t('Ver linha') : t('Ver barras')}
+            onClick={() => setBars(!bars)}
+          >
             {bars ? <ChartSpline size={17} /> : <BarChart3 size={17} />}
           </button>
         </div>
       </div>
       <p className="quiet">
         {hover == null
-          ? sum + (sum === 1 ? ' conclusão em ' : ' conclusões em ') + length + ' dias'
-          : humanDate(days[index]) + ' · ' + values[index] + (values[index] === 1 ? ' concluído' : ' concluídos')}
+          ? sum + ' ' + t(sum === 1 ? 'conclusão em' : 'conclusões em') + ' ' + length + ' ' + t('dias')
+          : humanDate(days[index]) +
+            ' · ' +
+            values[index] +
+            ' ' +
+            t(values[index] === 1 ? 'concluído' : 'concluídos')}
       </p>
       <div className="plot" key={length + String(bars)} onMouseLeave={() => setHover(null)}>
         {!bars && (
@@ -109,7 +119,7 @@ export function Chart({ data, initial = 7 }: { data: Overview; initial?: number 
         {days.map((day, i) => (
           <button
             key={day}
-            aria-label={humanDate(day) + ', ' + values[i] + ' conclusões'}
+            aria-label={humanDate(day) + ', ' + values[i] + ' ' + t(values[i] === 1 ? 'conclusão' : 'conclusões')}
             onMouseEnter={() => setHover(i)}
             onFocus={() => setHover(i)}
             onBlur={() => setHover(null)}
@@ -137,6 +147,7 @@ export function Chart({ data, initial = 7 }: { data: Overview; initial?: number 
   );
 }
 export function Summary({ data }: { data: Overview }) {
+  const { t, days } = useI18n();
   const active = enabled(data.habits, data.today);
   const done = active.filter((h) => h.doneToday).length;
   const best = Math.max(0, ...active.map((h) => h.streak));
@@ -145,9 +156,9 @@ export function Summary({ data }: { data: Overview }) {
       <section className="card daily">
         <div className="spread">
           <span className="eyebrow">
-            <Activity size={16} /> PULSO DO DIA
+            <Activity size={16} /> {t('PULSO DO DIA')}
           </span>
-          <a href="#evolucao" aria-label="Ver evolução">
+          <a href="#evolucao" aria-label={t('Ver evolução')}>
             <ArrowUpRight size={21} />
           </a>
         </div>
@@ -158,16 +169,16 @@ export function Summary({ data }: { data: Overview }) {
               {done}
               <em> / {active.length}</em>
             </h2>
-            <p>Hábitos concluídos</p>
+            <p>{t('Hábitos concluídos')}</p>
           </div>
         </div>
         <div className="spread best">
           <span className="flex">
             <Flame size={17} />
-            Maior sequência ativa
+            {t('Maior sequência ativa')}
           </span>
           <strong>
-            {best} {best === 1 ? 'dia' : 'dias'}
+            {best} {days(best)}
           </strong>
         </div>
       </section>
@@ -175,7 +186,7 @@ export function Summary({ data }: { data: Overview }) {
       <a className="card trophy spread" href="#evolucao">
         <span className="flex">
           <Trophy size={19} />
-          Ver conquistas
+          {t('Ver conquistas')}
         </span>
         <ArrowUpRight size={18} />
       </a>
@@ -188,23 +199,24 @@ export function Progress({ data }: { data: Overview }) {
   const active = enabled(data.habits, data.today);
   const complete = active.filter((h) => h.weekCount >= h.daysPerWeek).length;
   const best = Math.max(0, ...data.habits.map((h) => h.streak));
+  const { t, days, shortDate, numberText } = useI18n();
   const badges: [string, string, boolean][] = [
-    ['Largada', 'Conclua seu primeiro hábito', points >= 10],
-    ['Em ritmo', '3 dias seguidos em um hábito', best >= 3],
-    ['No alvo', 'Bata uma meta nesta semana', complete > 0],
-    ['Centena', 'Chegue a 100 XP', points >= 100],
-    ['Imparável', '7 dias seguidos em um hábito', best >= 7],
-    ['Alta voltagem', 'Chegue a 1.000 XP', points >= 1000],
+    [t('Largada'), t('Conclua seu primeiro hábito'), points >= 10],
+    [t('Em ritmo'), t('3 dias seguidos em um hábito'), best >= 3],
+    [t('No alvo'), t('Bata uma meta nesta semana'), complete > 0],
+    [t('Centena'), t('Chegue a 100 XP'), points >= 100],
+    [t('Imparável'), t('7 dias seguidos em um hábito'), best >= 7],
+    [t('Alta voltagem'), t('Chegue a 1.000 XP'), points >= 1000],
   ];
   return (
     <div className="progress-grid">
       <section className="card review">
         <span className="eyebrow">
-          <Activity size={16} /> {humanDate(data.week.start).slice(0, 5)} — {humanDate(data.week.end).slice(0, 5)}
+          <Activity size={16} /> {shortDate(data.week.start)} — {shortDate(data.week.end)}
         </span>
-        <h2>Revisão semanal</h2>
+        <h2>{t('Revisão semanal')}</h2>
         <p className="quiet">
-          {complete} de {active.length} metas atingidas · Hábitos ativos
+          {complete} {t('de')} {active.length} {t('metas atingidas · Hábitos ativos')}
         </p>
         {active.map((h) => (
           <article key={h.id}>
@@ -212,32 +224,37 @@ export function Progress({ data }: { data: Overview }) {
               <b>{h.name}</b>
               <span className="flex">
                 {h.weekCount >= h.daysPerWeek && <Check size={16} />}
-                {h.weekCount} / {h.daysPerWeek} dias
+                {h.weekCount} / {h.daysPerWeek} {days(h.daysPerWeek)}
               </span>
             </div>
             <Meter value={h.weekCount / h.daysPerWeek} />
           </article>
         ))}
         <a href="#hoje" className="button inline">
-          Voltar para Hoje <ArrowUpRight size={16} />
+          {t('Voltar para Hoje')} <ArrowUpRight size={16} />
         </a>
       </section>
       <div className="stack">
         <section className="card review">
           <span className="eyebrow">
-            <Zap size={16} /> {points} XP
+            <Zap size={16} /> {numberText(points)} XP
           </span>
-          <h2>Nível {level(points)}</h2>
+          <h2>
+            {t('Nível')} {level(points)}
+          </h2>
           <Meter value={(points % 100) / 100} />
           <p className="quiet">
-            Faltam {100 - (points % 100)} XP para subir de nível. Cada hábito concluído vale 10 XP por dia.
+            {t('Faltam')} {100 - (points % 100)}{' '}
+            {t('XP para subir de nível. Cada hábito concluído vale 10 XP por dia.')}
           </p>
         </section>
         <Chart data={data} initial={14} />
       </div>
       <section className="card review achievements">
-        <h2>Conquistas</h2>
-        <p className="quiet">Os selos refletem seu progresso atual, incluindo sequências e metas da semana.</p>
+        <h2>{t('Conquistas')}</h2>
+        <p className="quiet">
+          {t('Os selos refletem seu progresso atual, incluindo sequências e metas da semana.')}
+        </p>
         <div>
           {badges.map(([name, desc, ok], i) => (
             <motion.article
@@ -250,7 +267,7 @@ export function Progress({ data }: { data: Overview }) {
               <Medal size={32} />
               <b>{name}</b>
               <small>{desc}</small>
-              <span>{ok ? 'Conquistado' : 'Em progresso'}</span>
+              <span>{ok ? t('Conquistado') : t('Em progresso')}</span>
             </motion.article>
           ))}
         </div>

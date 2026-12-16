@@ -1,8 +1,9 @@
+import { useI18n } from '../lib/i18n';
 import { createElement, useState, useEffect, useRef } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Check, Ellipsis, Flame, Plus, Target, Timer, Undo2, Palmtree, AlarmClock } from 'lucide-react';
 import type { Habit, Overview } from '../api/client';
-import { humanDate } from '../lib/date';
+
 import { iconFor, enabled, periods, ready, vacation } from './pulse';
 import { Meter, Summary } from './Stats';
 
@@ -16,10 +17,11 @@ type Props = {
   onHistory: (habit: Habit) => void;
   onUndo: (habit: Habit) => void;
 };
-const filters = { all: 'Todos', morning: 'Manhã', afternoon: 'Tarde', night: 'Noite', any: 'Livre' };
+const filters = { all: 'Todos', morning: 'Manhã', afternoon: 'Tarde', night: 'Noite', any: 'Livre' } as const;
 const spring = { type: 'spring', stiffness: 340, damping: 31 } as const;
 
 export function Today(props: Props) {
+  const { t, humanDate } = useI18n();
   const { data, onNew } = props;
   const active = enabled(data.habits, data.today);
   const paused = data.habits.filter((h) => h.active && vacation(h, data.today));
@@ -50,41 +52,41 @@ export function Today(props: Props) {
             </span>
             <h2>
               {paused.length
-                ? 'Rotina em pausa'
+                ? t('Rotina em pausa')
                 : data.habits.length
-                  ? 'Nenhum hábito ativo'
-                  : 'Qual é seu primeiro hábito?'}
+                  ? t('Nenhum hábito ativo')
+                  : t('Qual é seu primeiro hábito?')}
             </h2>
             <p>
               {!data.habits.length
-                ? 'Comece com algo simples, como ler duas páginas ou caminhar por dez minutos.'
-                : 'Você pode retomar seus hábitos em Organizar.'}
+                ? t('Comece com algo simples, como ler duas páginas ou caminhar por dez minutos.')
+                : t('Você pode retomar seus hábitos em Organizar.')}
             </p>
             <button className="button primary" onClick={onNew}>
-              <Plus size={18} /> Criar hábito
+              <Plus size={18} /> {t('Criar hábito')}
             </button>
           </section>
         ) : (
           <LayoutGroup>
-            <div className="filters" role="group" aria-label="Período do dia">
+            <div className="filters" role="group" aria-label={t('Período do dia')}>
               {Object.entries(filters).map(([id, label]) => (
                 <button key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>
                   {filter === id && <motion.i layoutId="filter" transition={spring} />}
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                 </button>
               ))}
             </div>
             {visible.length === 0 ? (
               <p className="quiet">
-                Nenhum hábito neste período.{' '}
+                {t('Nenhum hábito neste período.')}{' '}
                 <button className="button inline" onClick={() => setFilter('all')}>
-                  Ver todos
+                  {t('Ver todos')}
                 </button>
               </p>
             ) : (
               [
-                { title: 'Para fazer', items: remaining },
-                { title: 'Em dia', items: completed },
+                { title: t('Para fazer'), items: remaining },
+                { title: t('Em dia'), items: completed },
               ].map(
                 (group, index) =>
                   (index === 0 || group.items.length > 0) && (
@@ -101,7 +103,7 @@ export function Today(props: Props) {
                       {!group.items.length ? (
                         <div className="finish">
                           <Check />
-                          Tudo em dia por aqui!
+                          {t('Tudo em dia por aqui!')}
                         </div>
                       ) : (
                         <ul className="habit-list" role="list">
@@ -138,12 +140,12 @@ export function Today(props: Props) {
         {!!paused.length && (
           <section className="habit-section">
             <div className="section-title">
-              <h2>Em férias</h2>
+              <h2>{t('Em férias')}</h2>
             </div>
             {paused.map((h) => (
               <a className="card paused flex" key={h.id} href="#organizar">
                 <Palmtree size={18} />
-                {h.name} · até {humanDate(vacation(h, data.today)!)}
+                {h.name} {t('· até')} {humanDate(vacation(h, data.today)!)}
               </a>
             ))}
           </section>
@@ -155,6 +157,7 @@ export function Today(props: Props) {
 }
 
 function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & { habit: Habit }) {
+  const { t, days, numberText, timeText } = useI18n();
   const target = h.todayEntry?.target ?? h.goal;
   const extra = h.daysPerWeek < 7 && h.weekCount >= h.daysPerWeek;
   const amount = h.todayEntry?.amount ?? 0;
@@ -173,7 +176,11 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
         {createElement(iconFor(h), { size: 23 })}
       </span>
       <div className="habit-copy">
-        <button className="habit-link" onClick={() => onHistory(h)} aria-label={'Ver histórico de ' + h.name}>
+        <button
+          className="habit-link"
+          onClick={() => onHistory(h)}
+          aria-label={t('Ver histórico de') + ' ' + h.name}
+        >
           {h.name}
         </button>
         <div className="meta">
@@ -181,35 +188,40 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
           <span className="meta-detail">
             <i />
             {h.daysPerWeek === 7 ? (
-              'Diário'
+              t('Diário')
             ) : (
               <span>
-                {h.weekCount}/{h.daysPerWeek} dias<span className="week-suffix"> na semana</span>
+                {h.weekCount}/{h.daysPerWeek} {days(h.daysPerWeek)}
+                <span className="week-suffix"> {t('na semana')}</span>
               </span>
             )}
           </span>
           {h.period !== 'any' && (
             <span className="meta-detail">
               <i />
-              {periods[h.period as keyof typeof periods]}
+              {t(periods[h.period as keyof typeof periods] ?? periods.any)}
             </span>
           )}
           {h.reminder && (
             <span className="flex">
               <AlarmClock size={13} />
-              {h.reminder}
+              {timeText(h.reminder)}
             </span>
           )}
         </div>
         {target && (
           <div className="quantity">
             <Meter value={amount / target} />
-            {amount} / {target} {h.todayEntry?.unit ?? h.unit}
+            {numberText(amount)} / {numberText(target)} {h.todayEntry?.unit ?? h.unit}
           </div>
         )}
       </div>
       {h.streak > 0 && (
-        <span className="streak" title="Dias consecutivos" aria-label={h.streak + ' dias consecutivos'}>
+        <span
+          className="streak"
+          title={t('Dias consecutivos')}
+          aria-label={h.streak + ' ' + t(h.streak === 1 ? 'dia consecutivo' : 'dias consecutivos')}
+        >
           <Flame size={16} />
           {h.streak}
         </span>
@@ -218,7 +230,7 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
         {h.doneToday ? (
           <span className="done-label">
             <Check size={18} />
-            Feito hoje
+            {t('Feito hoje')}
           </span>
         ) : (
           <motion.button
@@ -228,11 +240,15 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
             disabled={busy.has(h.id)}
             onClick={() => (target ? onAction(h, 'amount') : onRecord(h))}
             aria-label={
-              (target ? 'Registrar quantidade de ' : extra ? 'Registrar dia extra de ' : 'Concluir ') + h.name
+              (target
+                ? t('Registrar quantidade de') + ' '
+                : extra
+                  ? t('Registrar dia extra de') + ' '
+                  : t('Concluir') + ' ') + h.name
             }
           >
             {target ? <Timer size={17} /> : extra ? <Plus size={17} /> : <Check size={17} />}
-            {busy.has(h.id) ? 'Salvando…' : target ? 'Registrar' : extra ? 'Dia extra' : 'Concluir'}
+            {busy.has(h.id) ? t('Salvando…') : target ? t('Registrar') : extra ? t('Dia extra') : t('Concluir')}
           </motion.button>
         )}
         <details
@@ -248,7 +264,7 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
             }
           }}
         >
-          <summary className="icon-button" aria-label={'Opções de ' + h.name}>
+          <summary className="icon-button" aria-label={t('Opções de') + ' ' + h.name}>
             <Ellipsis size={21} />
           </summary>
           <div className="menu-pop">
@@ -259,12 +275,12 @@ function Row({ habit: h, busy, onRecord, onHistory, onAction, onUndo }: Props & 
                   onUndo(h);
                 }}
               >
-                <Undo2 size={15} /> Remover registro de hoje
+                <Undo2 size={15} /> {t('Remover registro de hoje')}
               </button>
             )}
-            <button onClick={() => pick('edit')}>Editar hábito</button>
-            <button onClick={() => pick('backdate')}>Registrar em outra data</button>
-            <button onClick={() => pick('archive')}>Arquivar hábito</button>
+            <button onClick={() => pick('edit')}>{t('Editar hábito')}</button>
+            <button onClick={() => pick('backdate')}>{t('Registrar em outra data')}</button>
+            <button onClick={() => pick('archive')}>{t('Arquivar hábito')}</button>
           </div>
         </details>
       </div>

@@ -45,7 +45,7 @@ export async function flushQueue(send: (id: number, input: Task['input']) => Pro
       failed++;
     }
   }
-  if (failed) return failed + ' registro(s) aguardando envio. Confira férias e hábitos arquivados.';
+  if (failed) return failed;
 }
 export function offlineOverview(): Overview {
   const cached = localStorage.getItem(cache);

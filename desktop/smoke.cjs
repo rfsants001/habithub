@@ -124,7 +124,29 @@ async function smoke() {
     await page.locator('dialog button[type=submit]').click();
     await page.waitForSelector('dialog', { state: 'detached' });
     assert.equal((await api('overview')).habits.length, 7);
+
     await stat(join(profile, 'habithub.db'));
+    await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en-US');
+    await page.getByRole('heading', { name: 'Preferences' }).waitFor();
+    await page.getByText(/6 habits and/).waitFor();
+    await page.getByRole('button', { name: 'Pause all' }).waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en-US');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'ice');
+    await app.evaluate(({ dialog }) => {
+      dialog.showSaveDialog = async (_window, options) => {
+        if (options.title !== 'Save HabitHub backup' || options.filters[0].name !== 'JSON backup')
+          throw new Error('localization');
+        return { filePath: 'invalid.txt', canceled: false };
+      };
+    });
+    await page.getByRole('button', { name: 'Download backup' }).click();
+    await page.getByText('Use the .json extension.').waitFor();
+    await page.locator('nav a[href="#hoje"]').click();
+    await page.getByRole('heading', { name: 'Today', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Complete Treino de força' }).waitFor();
+    await page.getByText('Novo teste', { exact: true }).first().waitFor();
+    console.log('OK: language switch, preview, native backup dialog, original user data');
+
     console.log('OK: UI, SQLite, goals, undo, history, vacation, create');
   } finally {
     await app.close();
@@ -133,7 +155,13 @@ async function smoke() {
   try {
     await second.page.waitForSelector('.habit-row');
     assert.equal(await second.page.locator('.habit-row').count(), 7);
-    console.log('OK: reopen and persistence');
+
+    await second.page.getByRole('heading', { name: 'Today', exact: true }).waitFor();
+    await second.page.locator('nav a[href="#organizar"]').click();
+    await second.page.getByRole('combobox', { name: 'Language' }).selectOption('pt-BR');
+    await second.page.getByRole('heading', { name: 'Preferências' }).waitFor();
+    assert.equal(await second.page.locator('html').getAttribute('lang'), 'pt-BR');
+    console.log('OK: reopen, saved language and switch back to Portuguese');
   } finally {
     await second.app.close();
   }

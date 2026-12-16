@@ -1,8 +1,8 @@
+import { useI18n } from '../lib/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { periods, icons } from './pulse';
 import { X } from 'lucide-react';
 import { api, explain, type Category, type Entry, type Habit, type Overview } from '../api/client';
-import { humanDate } from '../lib/date';
 
 export type EditorState =
   | { kind: 'habit'; habit?: Habit }
@@ -19,7 +19,7 @@ const colors = [
   ['#B49DD9', 'Lilás'],
   ['#E6A18F', 'Coral'],
   ['#ADB4BF', 'Cinza'],
-];
+] as const;
 
 export function Editor({
   state,
@@ -32,6 +32,7 @@ export function Editor({
   onClose: () => void;
   onSaved: (feedback: Feedback) => void;
 }) {
+  const { t, humanDate, numberText, days } = useI18n();
   const edited = state.kind === 'habit' ? state.habit : undefined;
   const [icon, setIcon] = useState(edited?.icon ?? 'auto');
   const [measured, setMeasured] = useState(!!edited?.goal);
@@ -63,33 +64,50 @@ export function Editor({
   const title =
     state.kind === 'habit'
       ? state.habit
-        ? 'Editar hábito'
-        : 'Novo hábito'
+        ? t('Editar hábito')
+        : t('Novo hábito')
       : state.kind === 'category'
         ? state.category
-          ? 'Editar categoria'
-          : 'Nova categoria'
+          ? t('Editar categoria')
+          : t('Nova categoria')
         : state.kind === 'amount'
-          ? 'Registrar quantidade'
+          ? t('Registrar quantidade')
           : state.kind === 'record'
-            ? 'Registrar em outra data'
+            ? t('Registrar em outra data')
             : state.kind === 'archive'
-              ? 'Arquivar hábito?'
+              ? t('Arquivar hábito?')
               : state.kind === 'remove'
-                ? 'Remover registro?'
-                : 'Excluir categoria?';
+                ? t('Remover registro?')
+                : t('Excluir categoria?');
   const confirm =
     state.kind === 'archive'
-      ? 'Arquivar'
+      ? t('Arquivar')
       : state.kind === 'remove'
-        ? 'Remover'
+        ? t('Remover')
         : state.kind === 'deleteCategory'
-          ? 'Excluir'
+          ? t('Excluir')
           : state.kind === 'record'
-            ? 'Salvar registro'
+            ? t('Salvar registro')
             : state.kind === 'habit' && !state.habit
-              ? 'Criar hábito'
-              : 'Salvar';
+              ? t('Criar hábito')
+              : t('Salvar');
+  function validateField(field: EventTarget) {
+    if (!(field instanceof HTMLInputElement)) return;
+    const { validity, min, max, type } = field;
+    if (validity.valueMissing) field.setCustomValidity(t('Preencha este campo.'));
+    else if (validity.rangeUnderflow || validity.rangeOverflow) {
+      const below = validity.rangeUnderflow;
+      const limit = below ? min : max;
+      const message =
+        type === 'date'
+          ? t(below ? 'Escolha uma data a partir de' : 'Escolha uma data até') + ' ' + humanDate(limit)
+          : t(below ? 'Use um valor a partir de' : 'Use um valor de até') + ' ' + numberText(Number(limit));
+      field.setCustomValidity(message + '.');
+    } else
+      field.setCustomValidity(
+        type === 'number' ? t('Digite um número válido.') : t('Confira o valor deste campo.'),
+      );
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
@@ -103,12 +121,12 @@ export function Editor({
       switch (state.kind) {
         case 'habit': {
           const name = value('name');
-          if (!name) throw new FormProblem('Digite um nome para o hábito.');
-          if (measured && !value('unit')) throw new FormProblem('Informe a unidade da meta.');
+          if (!name) throw new FormProblem(t('Digite um nome para o hábito.'));
+          if (measured && !value('unit')) throw new FormProblem(t('Informe a unidade da meta.'));
           let categoryId = Number(categoryChoice);
           if (categoryChoice === 'new') {
             const categoryName = value('categoryName');
-            if (!categoryName) throw new FormProblem('Digite um nome para a nova categoria.');
+            if (!categoryName) throw new FormProblem(t('Digite um nome para a nova categoria.'));
             const existing = data.categories.find(
               (category) => category.name.toLocaleLowerCase('pt-BR') === categoryName.toLocaleLowerCase('pt-BR'),
             );
@@ -132,54 +150,56 @@ export function Editor({
           if (state.habit) await api.updateHabit(state.habit.id, input);
           else await api.createHabit(input);
           feedback = {
-            message: state.habit ? 'Hábito atualizado.' : 'Hábito criado. Você já pode registrar quando fizer.',
+            message: state.habit
+              ? t('Hábito atualizado.')
+              : t('Hábito criado. Você já pode registrar quando fizer.'),
           };
           break;
         }
         case 'category': {
           const name = value('name');
-          if (!name) throw new FormProblem('Digite um nome para a categoria.');
+          if (!name) throw new FormProblem(t('Digite um nome para a categoria.'));
           if (state.category) await api.updateCategory(state.category.id, { name, color });
           else await api.createCategory({ name, color });
-          feedback = { message: state.category ? 'Categoria atualizada.' : 'Categoria criada.' };
+          feedback = { message: state.category ? t('Categoria atualizada.') : t('Categoria criada.') };
           break;
         }
         case 'amount':
         case 'record': {
           const amount = Number(value('amount')) || undefined;
           if (state.kind === 'amount' && (amount ?? 0) <= (state.habit.todayEntry?.amount ?? 0))
-            throw new FormProblem('Informe um total maior que o registrado hoje.');
+            throw new FormProblem(t('Informe um total maior que o registrado hoje.'));
           const result = await api.record(state.habit.id, {
             amount,
             date: value('date') || data.today,
             message: value('message') || undefined,
           });
           feedback = result.updated
-            ? { message: 'Quantidade atualizada.' }
+            ? { message: t('Quantidade atualizada.') }
             : result.created
               ? {
-                  message: result.queued ? 'Salvo neste dispositivo para envio.' : 'Registro salvo.',
+                  message: result.queued ? t('Salvo neste dispositivo para envio.') : t('Registro salvo.'),
                   undo: { habitId: state.habit.id, entryId: result.entryId },
                 }
-              : { message: 'Esse hábito já tem um registro nesta data.' };
+              : { message: t('Esse hábito já tem um registro nesta data.') };
           break;
         }
         case 'archive':
           await api.updateHabit(state.habit.id, { active: false });
-          feedback = { message: 'Hábito arquivado. O histórico continua disponível.' };
+          feedback = { message: t('Hábito arquivado. O histórico continua disponível.') };
           break;
         case 'remove':
           await api.removeEntry(state.habit.id, state.entry.id);
-          feedback = { message: 'Registro removido.' };
+          feedback = { message: t('Registro removido.') };
           break;
         case 'deleteCategory':
           await api.deleteCategory(state.category.id);
-          feedback = { message: 'Categoria excluída.' };
+          feedback = { message: t('Categoria excluída.') };
           break;
       }
       onSaved(feedback);
     } catch (err) {
-      setError(err instanceof FormProblem ? err.message : explain(err));
+      setError(err instanceof FormProblem ? err.message : explain(err, t));
     } finally {
       setPending(false);
       busy.current = false;
@@ -199,27 +219,34 @@ export function Editor({
     >
       <header className="editor-header">
         <h2 id={titleId}>{title}</h2>
-        <button className="icon-button" aria-label="Fechar" disabled={pending} onClick={onClose}>
+        <button className="icon-button" aria-label={t('Fechar')} disabled={pending} onClick={onClose}>
           <X size={23} />
         </button>
       </header>
-      <form onSubmit={submit} aria-busy={pending || undefined}>
+      <form
+        onSubmit={submit}
+        aria-busy={pending || undefined}
+        onInvalid={(e) => validateField(e.target)}
+        onInput={(e) => {
+          if (e.target instanceof HTMLInputElement) e.target.setCustomValidity('');
+        }}
+      >
         {state.kind === 'habit' && (
           <>
             <label className="field">
-              Nome do hábito
+              {t('Nome do hábito')}
               <input
                 name="name"
                 maxLength={80}
                 required
                 data-initial-focus
                 defaultValue={state.habit?.name}
-                placeholder="Ex.: Ler duas páginas"
+                placeholder={t('Ex.: Ler duas páginas')}
               />
             </label>
             {data.categories.length > 0 && (
               <div className="field">
-                <label htmlFor="habit-category-choice">Categoria</label>
+                <label htmlFor="habit-category-choice">{t('Categoria')}</label>
                 <select
                   id="habit-category-choice"
                   value={categoryChoice}
@@ -230,30 +257,30 @@ export function Editor({
                       {category.name}
                     </option>
                   ))}
-                  <option value="new">Criar categoria…</option>
+                  <option value="new">{t('Criar categoria…')}</option>
                 </select>
               </div>
             )}
             {categoryChoice === 'new' && (
               <label className="field">
-                Nome da categoria
+                {t('Nome da categoria')}
                 <input
                   name="categoryName"
-                  defaultValue={data.categories.length ? '' : 'Pessoal'}
+                  defaultValue={data.categories.length ? '' : t('Pessoal')}
                   maxLength={60}
                   required
-                  placeholder="Ex.: Saúde"
+                  placeholder={t('Ex.: Saúde')}
                 />
               </label>
             )}
             <fieldset className="colors">
-              <legend>Ícone</legend>
+              <legend>{t('Ícone')}</legend>
               <div className="icon-grid">
                 {Object.entries(icons).map(([key, [Icon, label]]) => (
                   <button
                     type="button"
-                    title={label}
-                    aria-label={label}
+                    title={t(label)}
+                    aria-label={t(label)}
                     aria-pressed={key === icon}
                     key={key}
                     onClick={() => setIcon(key)}
@@ -265,37 +292,37 @@ export function Editor({
             </fieldset>
             <div className="pair">
               <label className="field">
-                Período
+                {t('Período')}
                 <select name="period" defaultValue={edited?.period ?? 'any'}>
                   {Object.entries(periods).map(([key, label]) => (
                     <option key={key} value={key}>
-                      {label}
+                      {t(label)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="field">
-                Lembrete
+                {t('Lembrete')}
                 <input name="reminder" type="time" defaultValue={edited?.reminder ?? ''} />
               </label>
             </div>
             <span className="field-hint">
-              Ative as notificações em Organizar. Os lembretes funcionam com o app aberto.
+              {t('Ative as notificações em Organizar. Os lembretes funcionam com o app aberto.')}
             </span>
             <div className="field">
-              <label htmlFor="habit-frequency">Frequência</label>
+              <label htmlFor="habit-frequency">{t('Frequência')}</label>
               <select
                 id="habit-frequency"
                 value={frequency}
                 onChange={(event) => setFrequency(event.target.value)}
               >
-                <option value="daily">Todo dia</option>
-                <option value="weekly">Alguns dias por semana</option>
+                <option value="daily">{t('Todo dia')}</option>
+                <option value="weekly">{t('Alguns dias por semana')}</option>
               </select>
             </div>
             {frequency === 'weekly' && (
               <div className="field">
-                <label htmlFor="habit-weekly-days">Dias por semana</label>
+                <label htmlFor="habit-weekly-days">{t('Dias por semana')}</label>
                 <select
                   id="habit-weekly-days"
                   aria-describedby="habit-weekly-help"
@@ -304,23 +331,23 @@ export function Editor({
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <option value={n} key={n}>
-                      {n} {n === 1 ? 'dia' : 'dias'}
+                      {n} {days(n)}
                     </option>
                   ))}
                 </select>
                 <span id="habit-weekly-help" className="field-hint">
-                  Escolha os dias conforme sua rotina. A semana vai de segunda a domingo.
+                  {t('Escolha os dias conforme sua rotina. A semana vai de segunda a domingo.')}
                 </span>
               </div>
             )}
             <label className="flex">
-              <input type="checkbox" checked={measured} onChange={(e) => setMeasured(e.target.checked)} /> Medir
-              quantidade por dia
+              <input type="checkbox" checked={measured} onChange={(e) => setMeasured(e.target.checked)} />{' '}
+              {t('Medir quantidade por dia')}
             </label>
             {measured && (
               <div className="pair">
                 <label className="field">
-                  Meta
+                  {t('Meta')}
                   <input
                     type="number"
                     name="goal"
@@ -332,13 +359,13 @@ export function Editor({
                   />
                 </label>
                 <label className="field">
-                  Unidade
+                  {t('Unidade')}
                   <input
                     name="unit"
                     defaultValue={edited?.unit ?? ''}
                     maxLength={20}
                     required
-                    placeholder="min, km, ml…"
+                    placeholder={t('min, km, ml…')}
                   />
                 </label>
               </div>
@@ -348,18 +375,18 @@ export function Editor({
         {state.kind === 'category' && (
           <>
             <label className="field">
-              Nome da categoria
+              {t('Nome da categoria')}
               <input
                 name="name"
                 maxLength={60}
                 required
                 data-initial-focus
                 defaultValue={state.category?.name}
-                placeholder="Ex.: Criatividade"
+                placeholder={t('Ex.: Criatividade')}
               />
             </label>
             <fieldset className="colors">
-              <legend>Cor</legend>
+              <legend>{t('Cor')}</legend>
               <div className="swatches">
                 {colors.map(([hex, name]) => (
                   <label key={hex}>
@@ -370,7 +397,7 @@ export function Editor({
                       onChange={() => setColor(hex)}
                     />
                     <span style={{ '--swatch': hex } as React.CSSProperties} aria-hidden="true" />
-                    <span className="visually-hidden">{name}</span>
+                    <span className="visually-hidden">{t(name)}</span>
                   </label>
                 ))}
               </div>
@@ -381,7 +408,7 @@ export function Editor({
                   value={color}
                   onChange={(event) => setColor(event.target.value)}
                 />{' '}
-                Cor personalizada
+                {t('Cor personalizada')}
               </label>
             </fieldset>
           </>
@@ -389,11 +416,11 @@ export function Editor({
         {state.kind === 'amount' && (
           <>
             <p>
-              {state.habit.name} · Meta de {state.habit.todayEntry?.target ?? state.habit.goal}{' '}
+              {state.habit.name} {t('· Meta de')} {numberText(state.habit.todayEntry?.target ?? state.habit.goal)}{' '}
               {state.habit.todayEntry?.unit ?? state.habit.unit}
             </p>
             <label className="field">
-              Total acumulado hoje
+              {t('Total acumulado hoje')}
               <input
                 data-initial-focus
                 type="number"
@@ -406,17 +433,18 @@ export function Editor({
               />
             </label>
             <p className="quiet">
-              Já registrado: {state.habit.todayEntry?.amount ?? 0}. Informe o total do dia, incluindo o que já fez.
+              {t('Já registrado:')} {numberText(state.habit.todayEntry?.amount ?? 0)}
+              {t('. Informe o total do dia, incluindo o que já fez.')}
             </p>
           </>
         )}
         {state.kind === 'record' && (
           <>
             <p className="quiet">
-              Registre um dia em que você fez <strong>{state.habit.name}</strong>.
+              {t('Registre um dia em que você fez')} <strong>{state.habit.name}</strong>.
             </p>
             <label className="field">
-              Data
+              {t('Data')}
               <input
                 name="date"
                 type="date"
@@ -429,7 +457,7 @@ export function Editor({
             </label>
             {state.habit.goal && (
               <label className="field">
-                Total em {state.habit.unit}
+                {t('Total em')} {state.habit.unit}
                 <input
                   name="amount"
                   type="number"
@@ -442,25 +470,29 @@ export function Editor({
               </label>
             )}
             <label className="field">
-              Nota (opcional)
-              <textarea name="message" rows={3} maxLength={200} placeholder="Algo que você queira lembrar" />
+              {t('Nota (opcional)')}
+              <textarea name="message" rows={3} maxLength={200} placeholder={t('Algo que você queira lembrar')} />
             </label>
           </>
         )}
         {state.kind === 'archive' && (
           <p>
-            “{state.habit.name}” sai da tela Hoje. Você pode restaurá-lo em Organizar e continuar consultando seu
-            histórico.
+            “{state.habit.name}
+            {t('” sai da tela Hoje. Você pode restaurá-lo em Organizar e continuar consultando seu histórico.')}
           </p>
         )}
         {state.kind === 'remove' && (
           <p>
-            O registro de “{state.habit.name}” em {humanDate(state.entry.date)} será removido do histórico e da
-            contagem.
+            {t('O registro de “')}
+            {state.habit.name}
+            {t('” em')} {humanDate(state.entry.date)} {t('será removido do histórico e da contagem.')}
           </p>
         )}
         {state.kind === 'deleteCategory' && (
-          <p>“{state.category.name}” será excluída. Para excluir, a categoria precisa estar vazia.</p>
+          <p>
+            “{state.category.name}
+            {t('” será excluída. Para excluir, a categoria precisa estar vazia.')}
+          </p>
         )}
         {error && (
           <p className="feedback error" role="alert">
@@ -475,10 +507,10 @@ export function Editor({
             data-initial-focus={formFields ? undefined : ''}
             onClick={onClose}
           >
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button type="submit" className={`button ${destructive ? 'danger' : 'primary'}`} disabled={pending}>
-            {pending ? 'Salvando…' : confirm}
+            {pending ? t('Salvando…') : confirm}
           </button>
         </footer>
       </form>

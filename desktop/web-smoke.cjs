@@ -79,17 +79,64 @@ async function test() {
     await page.locator('.plot svg').waitFor();
     await page.getByRole('button', { name: '14D' }).click();
     assert.equal(await page.locator('.plot button').count(), 14);
-    for (const width of [320, 390, 620, 768, 905, 1200]) {
-      await page.setViewportSize({ width, height: 840 });
-      for (const id of ['evolucao', 'organizar', 'historico', 'hoje']) {
-        await page.locator('nav a[href="#' + id + '"]').click();
-        await page.waitForTimeout(530);
-        const actual = await page.evaluate(() => document.documentElement.scrollWidth);
-        assert(actual <= width, 'overflow at ' + id + ' ' + width + ' / ' + actual);
+
+    await page.locator('nav a[href="#organizar"]').click();
+    await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en-US');
+    await page.getByRole('heading', { name: 'Preferences' }).waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en-US');
+    await page.getByRole('button', { name: 'New habit' }).click();
+
+    const nameInput = page.getByRole('textbox', { name: 'Habit name' });
+    await nameInput.waitFor();
+    await page.locator('dialog button[type="submit"]').click();
+    assert.equal(await nameInput.evaluate((input) => input.validationMessage), 'Fill in this field.');
+    await nameInput.fill('Read');
+    assert.equal(await nameInput.evaluate((input) => input.validity.valid), true);
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('nav a[href="#historico"]').click();
+    await page.getByRole('heading', { name: 'Monthly calendar' }).waitFor();
+    assert.equal(
+      await page
+        .locator('.calendar th')
+        .first()
+        .locator('[aria-hidden]')
+        .innerText()
+        .then((s) => s.toLowerCase()),
+      'mon',
+    );
+    await page.locator('nav a[href="#hoje"]').click();
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.getByText('Done today').waitFor();
+    await page.getByRole('button', { name: 'Complete Estudar' }).click();
+    await page.getByText(/Offline · 1 check-in queued/).waitFor();
+    await page.context().setOffline(false);
+    await page.getByText(/Offline ·/).waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Complete Estudar' }).waitFor({ state: 'detached' });
+    await page.waitForFunction(
+      () => document.querySelectorAll('[aria-label="View history for Estudar"]').length === 1,
+    );
+    await page.getByRole('button', { name: 'View history for Estudar' }).waitFor();
+    assert.equal((await api.inject({ url: '/overview' })).json().habits[1].totalCommits, 1);
+    for (const language of ['en-US', 'pt-BR']) {
+      await page.locator('nav a[href="#organizar"]').click();
+      await page.locator('select[name=language]').selectOption(language);
+      await page.reload();
+      await page.waitForSelector('html[lang="' + language + '"] .language-field');
+      assert.equal(await page.locator('select[name=language]').inputValue(), language);
+      for (const width of [320, 390, 620, 768, 905, 1200]) {
+        await page.setViewportSize({ width, height: 840 });
+        for (const id of ['evolucao', 'organizar', 'historico', 'hoje']) {
+          await page.locator('nav a[href="#' + id + '"]').click();
+          await page.waitForTimeout(530);
+          const actual = await page.evaluate(() => document.documentElement.scrollWidth);
+          assert(actual <= width, 'overflow at ' + id + ' ' + width + ' / ' + actual);
+        }
       }
     }
     assert.deepEqual(errors, []);
-    console.log('OK: mobile, PWA, offline reload, queue sync, charts, navigation at 6 widths');
+    console.log('OK: PT/EN persistence, mobile, PWA, offline reload, queue sync, charts, navigation at 6 widths');
   } finally {
     await b.close();
     server.close();

@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Track daily habits, weekly goals and measurable progress on your own device.</strong><br/>
-  Brazilian Portuguese interface · Local SQLite storage · No account required
+  English and Brazilian Portuguese · Local SQLite storage · No account required
 </p>
 
 <p align="center">
@@ -50,12 +50,14 @@ These desktop builds include the API and SQLite. They run offline without Node.j
 
 ### Your first week
 
-The app and video use Brazilian Portuguese. This guide uses English names for the screens and controls.
+HabitHub starts in Brazilian Portuguese. On the web or desktop, open **Organizar → Preferências → Idioma** and select **English**. To switch back, open **Organize → Preferences → Language**. Each browser profile and desktop installation remembers its own choice. Habit names, categories and notes stay as you entered them.
+
+The video shows the Portuguese interface.
 
 <details>
-<summary>Match the English instructions to the labels in the app</summary>
+<summary>Match English controls to the Portuguese labels in the video</summary>
 
-| English | In the app |
+| English | Portuguese |
 | --- | --- |
 | Today | Hoje |
 | Progress | Evolução |
