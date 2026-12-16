@@ -27,11 +27,11 @@ https://github.com/user-attachments/assets/595c280e-6d7e-4cc4-9d78-f82997df371f
 
 | Time | Screen | What to try |
 | --- | --- | --- |
-| 0:00 | **Hoje** | Filter by time of day, check off a workout or log your water intake. |
-| 0:23 | **Evolução** | Compare the last 14 or 28 days, review weekly goals and see which badges you earned. |
-| 0:33 | **Histórico** | Open a day to read your notes or explore a category’s annual heatmap. |
-| 0:46 | **Organizar** | Switch themes, adjust motion, reorder habits, schedule a break and manage backups. |
-| 1:19 | **Novo hábito** | Set up a guitar practice routine with its own icon and time of day. |
+| 0:00 | **Today** | Filter by time of day, check off a workout or log your water intake. |
+| 0:23 | **Progress** | Compare the last 14 or 28 days, review weekly goals and see which badges you earned. |
+| 0:33 | **History** | Open a day to read your notes or explore a category’s annual heatmap. |
+| 0:46 | **Organize** | Switch themes, adjust motion, reorder habits, schedule a break and manage backups. |
+| 1:19 | **New habit** | Set up a guitar practice routine with its own icon and time of day. |
 
 <details>
 <summary>Preview the dashboard without a video player</summary>
@@ -50,17 +50,39 @@ These desktop builds include the API and SQLite. They run offline without Node.j
 
 ### Your first week
 
-1. On **Hoje**, select **Novo hábito**. Give it a name, category and icon. Choose **Todo dia** for a daily routine or **Alguns dias por semana** for a weekly target. Three workouts means three distinct days between Monday and Sunday.
-2. Select **Concluir** when you finish. For a quantity goal, use **Registrar** and enter the total so far. If you drank 500 ml and then another 250 ml, enter **750 ml**. Partial progress stays in your history.
-3. Each completed habit earns 10 XP per day. Every 100 XP adds a level. Use **Desfazer** to undo a check-in or the habit menu to log a past date.
-4. In **Organizar**, turn on reminders and set a time when editing a habit. Keep the app open for reminders. Vacation mode pauses your routine through the selected date and preserves streaks.
+The app and video use Brazilian Portuguese. This guide uses English names for the screens and controls.
+
+<details>
+<summary>Match the English instructions to the labels in the app</summary>
+
+| English | In the app |
+| --- | --- |
+| Today | Hoje |
+| Progress | Evolução |
+| History | Histórico |
+| Organize | Organizar |
+| New habit | Novo hábito |
+| Every day | Todo dia |
+| A few days a week | Alguns dias por semana |
+| Complete | Concluir |
+| Log progress | Registrar |
+| Undo | Desfazer |
+| Download backup | Baixar backup |
+| Import backup | Importar backup |
+
+</details>
+
+1. Go to **Today** and select **New habit**. Pick a name, category and icon. Choose **Every day** or **A few days a week**. A goal of three workouts a week counts as complete when you exercise on three different days from Monday through Sunday.
+2. Select **Complete** when you finish. For goals measured in units, select **Log progress** and enter your total for the day. If you drank 500 ml and then another 250 ml, enter **750 ml**. Partial progress stays in your history.
+3. You earn 10 XP for each habit you complete and level up every 100 XP. Select **Undo** to reverse a check-in, or open the habit menu to log an earlier date.
+4. In **Organize**, turn on reminders and set a time when editing a habit. Keep the app open for reminders. Vacation mode pauses your routine through the selected date and preserves streaks.
 
 ## Back up or move your data
 
 Each desktop installation and self-hosted server has a separate database. There is no automatic sync between them.
 
-- **Export** from **Organizar → Backup → Baixar backup**. Wait for any pending offline check-ins to sync first. Keep the JSON private because it includes your notes.
-- **Restore** in **Organizar → Importar backup** on an empty installation. Review the counts before confirming. The interface accepts files up to 15 MB. Restore before creating any categories.
+- **Export** your data by selecting **Organize → Backup → Download backup**. Wait for any pending offline check-ins to sync first. Keep the JSON private because it includes your notes.
+- **Restore** your data on an empty installation by selecting **Organize → Import backup**. Review the counts before confirming. The interface accepts files up to 15 MB. Restore before creating any categories.
 - **Update** after exporting a backup. Install the new desktop build over the previous one, or pull the updated source and rerun Docker Compose. Database migrations run at startup.
 
 ## Self-host the web app
